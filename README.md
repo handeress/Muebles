@@ -27,3 +27,4 @@ Subir `CACHE` en `sw.js` y `VERSION` en `index.html` en cada cambio.
 - 1.3 (23-nov-2026): botón Instalar en el celular; atrás va de subpágina a la página inicial del elemento, luego al inicio y luego cierra la app.
 
 - 1.4 (23-nov-2026): recuerda el elemento y la pestaña al recargar (12 h); el 3D guarda su vista (cámara, filtros, corte, separación, abierto) y se recarga solo si el celular lo borra al cambiar de app.
+- 1.5 (03/12/2026): pestaña Fotos y docs por mueble (fotos del taller, cotizaciones, fichas…). Lista en `muebles/app/adjuntos.json` (`el: 'mueble:<id>'`), archivos en `muebles/app/adjuntos/<id>/`. Usa `subir.js` y `adjuntos.js` (iguales a los de Cuadros, Planos y Fabricación). Pestañas en 2 filas.

@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d1b18">
 <title>Muebles</title>
+<script src="subir.js"></script>
+<script src="adjuntos.js"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icono-192.png">
 <style>
@@ -23,7 +25,7 @@ main{padding:12px 12px 90px;max-width:900px;margin:0 auto}
 h2.g{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acento);margin:16px 2px 6px}
 .tarjeta{display:block;width:100%;text-align:left;background:var(--hoja);border:1px solid var(--linea);border-radius:12px;padding:13px;margin-bottom:8px}
 .tarjeta .t{font-weight:700}.tarjeta .s{font-size:13px;color:var(--gris);margin-top:3px}
-.pest{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;position:sticky;top:calc(62px + env(safe-area-inset-top));z-index:4;background:var(--papel);padding:4px 0 8px}
+.pest{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:sticky;top:calc(62px + env(safe-area-inset-top));z-index:4;background:var(--papel);padding:4px 0 8px}
 .pest button{background:var(--hoja);border:1px solid var(--linea);border-radius:9px;min-height:42px;font-size:13px;font-weight:600;padding:0 2px}
 .rev{background:#fee2e2;border:1px solid #f5b5b5;border-radius:10px;padding:9px 12px;font-size:14px;margin-bottom:10px}
 .rev b{color:var(--rojo)}
@@ -88,7 +90,7 @@ input.campo{width:100%;background:var(--hoja);border:1px solid var(--linea);bord
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION='1.4';
+const VERSION='1.5';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'muebles'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -130,11 +132,14 @@ async function archivo(ruta,tipo){
 }
 async function conv(b,tipo){if(tipo==='json')return JSON.parse(await b.text());if(tipo==='texto')return b.text();return b;}
 
+Adj.iniciar({carpeta:GH.carpeta,nombre:'Muebles',demo,token:()=>token,archivo:(r)=>archivo(r),
+  ver:async(a,lo,hi)=>{try{zoom(await lo());$('#zi').src=await hi();}catch(e){toast('Sin señal y sin guardar');}},toast:t=>toast(t),alCambiar:()=>pintar()});
 async function cargar(){
   if(demo){cargarDemo();cargado=true;return pintar();}
   if(ocupado)return; ocupado=true; estado=navigator.onLine?'Actualizando…':'Sin señal: se muestra lo guardado.'; pintarEstado();
   try{ const ind=await archivo(GH.carpeta+'/indice.json','json'); indice=ind.muebles||[];
     for(const m of indice){ try{ muebles[m.id]=await archivo(GH.carpeta+'/'+m.id+'/mueble.json','json'); }catch(e){} }
+    try{await Adj.leer();}catch(e){}
     if(navigator.onLine&&token){ estado='Al día · '+new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
       for(const m of Object.values(muebles)) for(const p of m.planos||[]) archivo(GH.carpeta+'/'+m.id+'/'+p.archivo).catch(()=>{}); }
     else if(!token) estado='Sin llave. Abre la Bitácora una vez en este navegador o pega la llave en Ajustes.';
@@ -169,7 +174,7 @@ function pintar(){syncHist();
 
 function pintarMueble(m){
   $('#titulo').textContent=m.nombre+' · '+(m.proyectoNombre||'');
-  const P=[['plano','Plano'],['3d','3D'],['corte','Corte'],['herr','Herrajes'],['taller','Taller'],['hist','Historial']];
+  const P=[['plano','Plano'],['3d','3D'],['corte','Corte'],['herr','Herrajes'],['adj','Fotos y docs'+(Adj.cuantos('mueble:'+m.id)?' ('+Adj.cuantos('mueble:'+m.id)+')':'')],['taller','Taller'],['hist','Historial']];
   let h=`<div class="pest">${P.map(([k,t])=>`<button data-p="${k}" class="${S.pest===k?'on':''}">${t}</button>`).join('')}</div><div class="estado" id="est"></div>`;
   const revs=(m.revisiones||[]); if(revs.length&&S.pest!=='hist')h+=`<div class="rev"><b>⚠ Por revisar (${revs.length})</b>${S.pest==='plano'?revs.map(r=>`<div>· ${esc(r.texto)}</div>`).join(''):' · ver en Plano o Historial'}</div>`;
   if(S.pest==='plano'){ if(m.nota)h+=`<div class="nota">${esc(m.nota)}</div>`;
@@ -190,7 +195,9 @@ function pintarMueble(m){
     h+=`<h2 class="g">Cambios, modificaciones y eventos</h2>`+((m.historial||[]).slice().reverse().map(e=>`<div class="ev"><div class="f">${esc(e.fecha)} · ${esc(e.tipo)}</div>${esc(e.texto)}</div>`).join('')||'<div class="vacio">Sin historial.</div>');
     h+=`<p class="det">Actualizado: ${esc((m.actualizado||'').slice(0,10))}</p>`;}
   if(S.pest==='taller')h+=pintarTaller(m);
-  $('#main').innerHTML=h; pintarEstado();
+  if(S.pest==='adj')h+=Adj.seccion('mueble:'+m.id,{titulo:'Imágenes y documentos'});
+  $('#main').innerHTML=h; pintarEstado();if(S.pest==='adj')Adj.montar($('#main'));
+  const pOn=$('.pest .on');if(pOn)pOn.scrollIntoView({block:'nearest',inline:'nearest'});
   $('#main').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{S.pest=b.dataset.p;pintar();});
   if(S.pest==='plano')$('#main').querySelectorAll('[data-pl]').forEach(async img=>{const p=m.planos[+img.dataset.pl];const k=m.id+'/'+p.archivo;
     try{if(!urls[k])urls[k]=URL.createObjectURL(await archivo(GH.carpeta+'/'+k));img.src=urls[k];img.onclick=()=>zoom(urls[k]);}catch(e){img.replaceWith(Object.assign(document.createElement('div'),{className:'vacio',textContent:'No se pudo cargar esta hoja (sin señal y sin guardar).'}));}});
