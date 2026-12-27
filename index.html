@@ -10,6 +10,7 @@
 <!-- Un solo código (app Taller) para los dos íconos: config.js dice si abre en Muebles o en Fabricación. -->
 <script src="config.js"></script>
 <script>document.write('<script src="uso.js" data-app="'+((window.TALLER_CFG||{}).uso||'taller')+'"><\/script>');document.title=(window.TALLER_CFG||{}).nombre||'Taller';</script>
+<script>document.write('<script src="solicitudes.js" data-app="'+((window.TALLER_CFG||{}).uso||'taller')+'"><\/script>');</script>
 <script src="subir.js"></script>
 <script src="adjuntos.js"></script>
 <style>
@@ -104,7 +105,7 @@ label.et{display:block;font-size:12px;letter-spacing:.07em;text-transform:upperc
 </style>
 </head>
 <body>
-<header><button id="atras" hidden>‹</button><h1 id="titulo">Taller</h1><button id="aj">⚙</button></header>
+<header><button id="atras" hidden>‹</button><h1 id="titulo">Taller</h1><span id="pedir"></span><button id="aj" aria-label="Ajustes">⚙</button></header>
 <div id="instBar" hidden style="display:none;gap:10px;align-items:center;margin:8px 12px 0;padding:10px 12px;background:#fffdf8;border:1px solid #c2410c;border-radius:10px"><span style="flex:1">Instala la app en la pantalla del celular.</span><button class="btn" id="bInst" style="background:#c2410c">Instalar</button></div>
 <script>(function(){let ev=null;const bar=()=>document.getElementById("instBar");const ver=v=>{const b=bar();if(!b)return;b.hidden=!v;b.style.display=v?"flex":"none";};window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;ver(true);});window.addEventListener("appinstalled",()=>{ev=null;ver(false);});document.addEventListener("click",async e=>{if(e.target&&e.target.id==="bInst"&&ev){ev.prompt();try{await ev.userChoice;}catch(_){}ev=null;ver(false);}});document.addEventListener("DOMContentLoaded",()=>ver(!!ev));})();</script>
 <main id="main"></main>
@@ -119,7 +120,7 @@ label.et{display:block;font-size:12px;letter-spacing:.07em;text-transform:upperc
    Lo que escribe la app: taller/marcas/<clave>.json (cortada, canteada, armada, herrajes, pasos), taller/app/adjuntos.json,
    y fabricacion/app/subidas.json (Subir plano a un ítem de fabricación). */
 const CFG=Object.assign({nombre:'Taller',filtro:'todo',pref:'ta',uso:'taller'},window.TALLER_CFG||{});
-const VERSION='2.1',GH={dueno:'handeress',repo:'Bitacora-datos'},KERF=3,P=CFG.pref;
+const VERSION='2.2',GH={dueno:'handeress',repo:'Bitacora-datos'},P=CFG.pref;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DEMO=new URLSearchParams(location.search).has('demo');
 const S={vista:'inicio',proy:localStorage.getItem(P+'_proy')||'todos',tipo:localStorage.getItem(P+'_tipo')||CFG.filtro,key:null,tab:'corte',falta:false,uni:localStorage.getItem(P+'_uni')||'mm',sel3d:null};
@@ -302,16 +303,15 @@ function tCorte(it,c){if(!it.piezas.length){c.innerHTML='<p class="vacio">Sin pi
  c.querySelectorAll('[data-v3]').forEach(b=>b.onclick=()=>{S.sel3d=b.dataset.v3;S.tab='3d';pintar();});}
 function tCompras(it,c){let h='';const g=porMaterial(it.piezas);
  if(it.herrajes.length)h+=`<h2 class="g">Herrajes</h2>`+(it.herrajesNota?`<div class="rev">⚠ ${esc(it.herrajesNota)}</div>`:'')+`<div class="caja">`+it.herrajes.map((x,i)=>`<label class="check"><input type="checkbox" data-hh="${i}" ${Marcas.val(it.key,'h:'+i)?'checked':''}><span><b>${x.cant!=null?esc(x.cant)+' '+esc(x.und||''):''}</b> ${esc(x.nombre)}${x.nota?`<div class="sub">${esc(x.nota)}</div>`:''}</span></label>`).join('')+'</div>';
- for(const[m,ps]of Object.entries(g)){const L=it.barras[m];if(!L)continue;const r=optimizar(ps,L);
-  h+=`<h2 class="g">${esc(m)} · barra de ${mm(L)}</h2><div class="caja"><b>${r.bars.length} ${r.bars.length===1?'barra':'barras'}</b>`+(r.largas.length?` <span class="warn">+ ${r.largas.length} piezas más largas que la barra (${r.largas.map(x=>x.c).join(', ')})</span>`:'')+(r.sin.length?`<div class="sub warn">Sin largo o cantidad: ${r.sin.map(p=>p.codigo).join(', ')}.</div>`:'')+
-   r.bars.map((b,i)=>`<div class="sub">Barra ${i+1} · sobra ${mm(Math.round(b.libre))}</div><div class="barra">${b.p.map(x=>`<span style="width:${x.l/L*100}%">${esc(x.c)}</span>`).join('')}</div>`).join('')+`<p class="sub">${KERF} mm por corte, primero las más largas.</p></div>`;}
+ /* 2.2: el plan lo calcula herramientas/cortes.py (un solo cálculo para el chat, el plano y la app) */
+ for(const r of (it.cortes&&it.cortes.materiales)||[]){const n=r.compra.reduce((s,x)=>s+x[1],0);
+  h+=`<h2 class="g">Cortes · ${esc(r.material)}</h2><div class="caja"><b>Comprar ${r.m2?r.m2.toLocaleString('es-CO')+' m²: ':''}${r.compra.map(x=>x[1]+' de '+mm(x[0])).join(', ')||'nada'}</b>${r.minimo?' <span class="sub">es lo mínimo posible</span>':''}`+(r.largas?`<div class="sub warn">No caben en ninguna barra: ${esc(r.largas.join(', '))}</div>`:'')+
+   r.barras.map(b=>`<div class="sub"><b>${b.n} ×</b> ${mm(b.l)}${b.retal?' (retal)':''} · sobra ${mm(b.sobra)}</div><div class="barra" role="img" aria-label="${esc(b.p.map(x=>x[0]+' '+x[1]).join(', '))}">${b.p.map(x=>`<span style="width:${x[1]/b.l*100}%">${esc(x[0])}</span>`).join('')}</div><div class="sub" style="margin-bottom:8px">${b.p.map(x=>esc(x[0])+' '+mm(x[1])).join(' + ')}</div>`).join('')+`<p class="sub">Medidas en mm. Descuenta ${r.disco} mm por corte. Calculado el ${esc(it.cortes.fecha.split('-').reverse().join('/'))}.</p></div>`;}
+ const sinPlan=Object.keys(it.barras).filter(m=>g[m]&&!((it.cortes&&it.cortes.materiales)||[]).some(r=>r.material===m));
+ if(sinPlan.length)h+=`<div class="rev">Sin plan de corte: ${esc(sinPlan.join(', '))}. Pídelo en el chat.</div>`;
  if(it.materiales.length)h+=`<h2 class="g">Compras</h2><table><colgroup><col><col style="width:28%"></colgroup>`+it.materiales.map(x=>`<tr><td>${esc(x.nombre)}${x.nota?`<div class="sub">${esc(x.nota)}</div>`:''}</td><td class="n">${typeof x.cant==='number'?x.cant.toLocaleString('es-CO'):esc(x.cant)} ${esc(x.und)}</td></tr>`).join('')+'</table>';
  c.innerHTML=h||'<p class="vacio">Sin herrajes ni compras.</p>';
  c.querySelectorAll('[data-hh]').forEach(x=>x.onchange=()=>Marcas.poner(it.key,'h:'+x.dataset.hh,x.checked?1:0));}
-function optimizar(ps,L){const lst=[];for(const p of ps){if(!p.largo||!p.cant)continue;for(let i=0;i<p.cant;i++)lst.push({c:p.codigo,l:p.largo});}
- lst.sort((a,b)=>b.l-a.l);const bars=[],largas=[];
- for(const x of lst){if(x.l>L){largas.push(x);continue;}let b=bars.find(b=>b.libre>=x.l+(b.p.length?KERF:0));if(!b){b={p:[],libre:L};bars.push(b);}b.libre-=x.l+(b.p.length?KERF:0);b.p.push(x);}
- return{bars,largas,sin:ps.filter(p=>!p.largo||!p.cant)};}
 function tPlano(it,c){const pv=planosVigentes(it);
  let h='';
  if(pv.length)h+=`<h2 class="g"><span>Vigentes en Planos</span><small>${esc(elNombre(it.proyecto,it.elemento))}</small></h2>`+pv.map((t,i)=>`<div class="caja hoja"><b>${esc(t.titulo)} ${esc(t.version||'')}</b> <span class="sub">${esc(t.tipo||'')} · ${esc(t.fecha||'')}</span>${t.hojas.map((x,j)=>`<div class="sub" style="margin-top:6px">${esc(x.titulo)}</div><img data-pv="${i}:${j}" alt="">`).join('')}</div>`).join('');
@@ -472,10 +472,10 @@ function demoArchivo(r){const J=o=>new Blob([JSON.stringify(o)],{type:'applicati
  if(r==='planos/indice.json')return J({proyectos:[{id:'obra',nombre:'Obra A',elementos:[{codigo:'OBA-COC',nombre:'Cocineta'},{codigo:'OBA-TOR',nombre:'Torre calentador'}],temas:[]}]});
  if(r==='muebles/obra-cocineta/mueble.json')return J({id:'obra-cocineta',nombre:'Cocineta',proyecto:'obra',proyectoNombre:'Obra A',elemento:'OBA-COC',actualizado:'1',revisiones:[{texto:'CAA 1: 760 × 580 en el listado vs 775 × 580 en el corte. Verificar.',fecha:'2026-11-22'}],
   piezas:[{codigo:'CAB 1',nombre:'Espaldar',material:'Blanco',largo:1235,ancho:760,esp:15,cant:1,cantos:['R','','','']},{codigo:'CAB 2',nombre:'Costado',material:'Blanco',largo:1235,ancho:580,esp:15,cant:2,cantos:['R','R','','']},{codigo:'CAA 1',nombre:'Puerta',material:'Sagano',largo:775,ancho:580,esp:15,cant:2,cantos:['R','R','R','R'],revisar:'760 o 775'}],herrajes:[{nombre:'Bisagra cierre lento',cant:4,und:'und'}]});
- if(r==='fabricacion/obra-torre/item.json')return J({id:'obra-torre',nombre:'Torre',proyecto:'obra',proyectoNombre:'Obra A',elemento:'OBA-TOR',tipo:'Madera',estado:'diseñado',actualizado:'1',barras:{'Pino 8×4':3000},piezas:[{codigo:'T1',nombre:'Pie',material:'Pino 8×4',largo:2975,ancho:80,esp:40,cant:4},{codigo:'T2',nombre:'Travesaño',material:'Pino 8×4',largo:910,ancho:80,esp:40,cant:6}],procesos:[{texto:'Cortar pies'},{texto:'Armar marcos'}]});
+ if(r==='fabricacion/obra-torre/item.json')return J({id:'obra-torre',nombre:'Torre',proyecto:'obra',proyectoNombre:'Obra A',elemento:'OBA-TOR',tipo:'Madera',estado:'diseñado',actualizado:'1',barras:{'Pino 8×4':3000},cortes:{fecha:'2026-12-27',materiales:[{material:'Pino 8×4',disco:4,compra:[[3000,6]],minimo:true,barras:[{l:3000,n:4,sobra:25,p:[['T1',2975]]},{l:3000,n:2,sobra:262,p:[['T2',910],['T2',910],['T2',910]]}]}]},piezas:[{codigo:'T1',nombre:'Pie',material:'Pino 8×4',largo:2975,ancho:80,esp:40,cant:4},{codigo:'T2',nombre:'Travesaño',material:'Pino 8×4',largo:910,ancho:80,esp:40,cant:6}],procesos:[{texto:'Cortar pies'},{texto:'Armar marcos'}]});
  return Promise.reject(new Error('sin '+r));}
 
-$('#atras').onclick=()=>history.back();$('#aj').onclick=()=>{S.vista='ajustes';pintar();};
+Solicitudes.llave=()=>token;$('#pedir').innerHTML=Solicitudes.boton();$('#atras').onclick=()=>history.back();$('#aj').onclick=()=>{S.vista='ajustes';pintar();};
 $('#zc').onclick=()=>{$('#zoom').style.display='none';};
 addEventListener('online',()=>cargar(true));
 addEventListener('afterprint',()=>{$('#imp').innerHTML='';});

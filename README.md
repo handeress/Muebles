@@ -19,11 +19,12 @@ Así quedan dos íconos para entrar directo, sin mantener dos apps. Todo cambio 
 - **3D con pieza ↔ visor:** 🧊 en una pieza abre el 3D y la resalta (botón "Solo esta" para aislarla); tocar una pieza en el 3D muestra su código, medida, cantos y "✓ Armada". El enlace es por el campo `codigo` de la parte del visor, o por nombre = código, o por medida de corte (±2 mm).
 - **Etiquetas:** hojas adhesivas carta 3 × 10 (referencia 5160 / 8160, 66,7 × 25,4 mm): código grande, n/total, medida, nombre, obra, ítem y cantos. Filtro por material, "solo las no cortadas", empezar en la etiqueta N (para hojas ya usadas) y borde de prueba. Imprimir: Carta, márgenes Ninguno, escala 100 %.
 - **¿Qué pieza es?:** dictar o escribir largo (o largo y ancho, o los tres) en mm o cm; busca en todos los muebles y piezas de fabricación de la obra.
-- Herrajes y compras (chulear herrajes; optimización de barras con 3 mm por corte), proceso con chulos (sincronizados), fotos y docs, historial, Subir plano (fabricación).
+- Herrajes y compras (chulear herrajes; plan de corte de barras: lo calcula `Bitacora-datos/herramientas/cortes.py` y viene en `cortes` del item.json; la app solo lo muestra), proceso con chulos (sincronizados), fotos y docs, historial, Subir plano (fabricación).
 - Atrás: pestaña → inicio del ítem → inicio → cierra. Instalar solo en el celular. `?demo` para probar sin datos.
 
 ## Versiones
 
+- 2.2 (27/12/2026): el plan de corte ya no se calcula en la app; muestra el del ítem (el mismo del chat y del plano), con largos distintos, retales y teca por m². Lápiz en la barra para pedir cambios de la app (`solicitudes.js`, copia de Bitacora-datos/herramientas).
 - 2.1 (19/12/2026): una parte del 3D puede llevar varios códigos (`codigo: 'CAB 4,CAB 6,CAB 13'`, p. ej. un cajón armado): al tocarla muestra todas sus piezas.
 - 2.0 (19/12/2026): Muebles + Fabricación en un solo código (Taller); por elemento y obra; planos vigentes desde Planos; lista de corte para chulear sincronizada; pieza ↔ 3D; etiquetas en hojas adhesivas; ¿Qué pieza es? en toda la obra.
 - Antes: Muebles 1.0–1.6 y Fabricación 1.0–1.7 (apps separadas).
