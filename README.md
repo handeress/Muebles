@@ -24,6 +24,7 @@ Así quedan dos íconos para entrar directo, sin mantener dos apps. Todo cambio 
 
 ## Versiones
 
+- 2.3 (28/12/2026): con señal que no sirve muestra lo guardado (antes quedaba vacía); el registro de uso cuenta solo tiempo activo; `comun.js`: el código que comparten Planos, Cuadros, Taller y Obra sale de una sola copia (Bitacora-datos/herramientas/comun/, `comunes.py`).
 - 2.2 (27/12/2026): el plan de corte ya no se calcula en la app; muestra el del ítem (el mismo del chat y del plano), con largos distintos, retales y teca por m². Lápiz en la barra para pedir cambios de la app (`solicitudes.js`, copia de Bitacora-datos/herramientas).
 - 2.1 (19/12/2026): una parte del 3D puede llevar varios códigos (`codigo: 'CAB 4,CAB 6,CAB 13'`, p. ej. un cajón armado): al tocarla muestra todas sus piezas.
 - 2.0 (19/12/2026): Muebles + Fabricación en un solo código (Taller); por elemento y obra; planos vigentes desde Planos; lista de corte para chulear sincronizada; pieza ↔ 3D; etiquetas en hojas adhesivas; ¿Qué pieza es? en toda la obra.

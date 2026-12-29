@@ -11,6 +11,7 @@
 <script src="config.js"></script>
 <script>document.write('<script src="uso.js" data-app="'+((window.TALLER_CFG||{}).uso||'taller')+'"><\/script>');document.title=(window.TALLER_CFG||{}).nombre||'Taller';</script>
 <script>document.write('<script src="solicitudes.js" data-app="'+((window.TALLER_CFG||{}).uso||'taller')+'"><\/script>');</script>
+<script src="comun.js"></script>
 <script src="subir.js"></script>
 <script src="adjuntos.js"></script>
 <style>
@@ -106,8 +107,7 @@ label.et{display:block;font-size:12px;letter-spacing:.07em;text-transform:upperc
 </head>
 <body>
 <header><button id="atras" hidden>‹</button><h1 id="titulo">Taller</h1><span id="pedir"></span><button id="aj" aria-label="Ajustes">⚙</button></header>
-<div id="instBar" hidden style="display:none;gap:10px;align-items:center;margin:8px 12px 0;padding:10px 12px;background:#fffdf8;border:1px solid #c2410c;border-radius:10px"><span style="flex:1">Instala la app en la pantalla del celular.</span><button class="btn" id="bInst" style="background:#c2410c">Instalar</button></div>
-<script>(function(){let ev=null;const bar=()=>document.getElementById("instBar");const ver=v=>{const b=bar();if(!b)return;b.hidden=!v;b.style.display=v?"flex":"none";};window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;ver(true);});window.addEventListener("appinstalled",()=>{ev=null;ver(false);});document.addEventListener("click",async e=>{if(e.target&&e.target.id==="bInst"&&ev){ev.prompt();try{await ev.userChoice;}catch(_){}ev=null;ver(false);}});document.addEventListener("DOMContentLoaded",()=>ver(!!ev));})();</script>
+<div id="instBar"></div>
 <main id="main"></main>
 <div id="imp"></div>
 <div id="zoom"><button id="zc">✕</button><img id="zi" alt=""></div>
@@ -120,40 +120,24 @@ label.et{display:block;font-size:12px;letter-spacing:.07em;text-transform:upperc
    Lo que escribe la app: taller/marcas/<clave>.json (cortada, canteada, armada, herrajes, pasos), taller/app/adjuntos.json,
    y fabricacion/app/subidas.json (Subir plano a un ítem de fabricación). */
 const CFG=Object.assign({nombre:'Taller',filtro:'todo',pref:'ta',uso:'taller'},window.TALLER_CFG||{});
-const VERSION='2.2',GH={dueno:'handeress',repo:'Bitacora-datos'},P=CFG.pref;
-const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const VERSION='2.3',GH={dueno:'handeress',repo:'Bitacora-datos'},P=CFG.pref;
+const $=s=>document.querySelector(s),{esc,llave:llaveBitacora}=Comun;var toast=Comun.toast; // comun.js: lo que comparten las apps
 const DEMO=new URLSearchParams(location.search).has('demo');
 const S={vista:'inicio',proy:localStorage.getItem(P+'_proy')||'todos',tipo:localStorage.getItem(P+'_tipo')||CFG.filtro,key:null,tab:'corte',falta:false,uni:localStorage.getItem(P+'_uni')||'mm',sel3d:null};
 // 3D: la app le agrega al visor el código que guarda la vista, y el puente pieza ↔ 3D.
-const VISOR_JS="/* Agregado por la app: recuerda la vista del 3D y lo recarga solo si el celular lo borr\u00f3 al cambiar de app. */\n(function(){\n  var K='visor3d:'+(window.__VK||location.pathname);\n  var cv=document.querySelector('canvas'), perdido=false;\n  if(cv)cv.addEventListener('webglcontextlost',function(){perdido=true;});\n  function glPerdido(){try{var g=cv&&(cv.getContext('webgl')||cv.getContext('experimental-webgl'));return perdido||(g&&g.isContextLost&&g.isContextLost());}catch(e){return perdido;}}\n  var V=window.__V||null,ok=!!(V&&V.cam&&V.state&&V.PARTS);\n  var cam=ok?V.cam:null,state=ok?V.state:null,PARTS=ok?V.PARTS:[],MOVS=ok?V.MOVS:[];\n  function leer(){if(!ok)return null;var M=MOVS||[];\n    return {cam:{t:cam.t.slice(),r:cam.r,yaw:cam.yaw,pitch:cam.pitch},f:state.f,clip:state.clip,cx:state.cx,ex:state.exT,\n      open:M.map(function(g){return g.oT;}),hid:PARTS.map(function(p){return p.hidden?1:0;}).join(''),vis:PARTS.map(function(p){return p.vis===false?0:1;}).join(''),t:Date.now()};}\n  var ult='';\n  function guardar(){var s=leer();if(!s)return;var j=JSON.stringify(Object.assign({},s,{t:0}));if(j===ult)return;ult=j;try{localStorage.setItem(K,JSON.stringify(s));}catch(e){}}\n  function poner(){var s;try{s=JSON.parse(localStorage.getItem(K)||'null');}catch(e){}\n    if(!s||!ok)return;\n    try{if(s.hid&&s.hid.length===PARTS.length)PARTS.forEach(function(p,i){p.hidden=s.hid[i]==='1';});}catch(e){}\n    try{if(s.vis&&s.vis.length===PARTS.length)PARTS.forEach(function(p,i){p.vis=s.vis[i]==='1';});}catch(e){}\n    try{if(s.f&&V.filtrar)V.filtrar(s.f);}catch(e){}\n    try{if(s.open&&s.open.length===MOVS.length&&MOVS.length){MOVS.forEach(function(g,i){g.oT=s.open[i];g.o=s.open[i];});if(V.syncOpen)V.syncOpen();}}catch(e){}\n    try{state.cx=s.cx||0;var cx=document.getElementById('cutX');if(cx)cx.value=state.cx;if(V.setClip)V.setClip(!!s.clip);}catch(e){}\n    try{state.exT=state.ex=s.ex||0;var ex=document.getElementById('exp');if(ex)ex.value=state.exT;}catch(e){}\n    try{if(s.cam){cam.t=s.cam.t;cam.r=s.cam.r;cam.yaw=s.cam.yaw;cam.pitch=s.cam.pitch;}if(V.markView)V.markView('');}catch(e){}\n    try{if(V.refresh)V.refresh();if(V.req)V.req();}catch(e){}\n    ult=JSON.stringify(Object.assign({},leer(),{t:0}));}\n  if(!window.__T_SIN_VISTA)poner();\n  if(ok)setInterval(guardar,1000);\n  document.addEventListener('visibilitychange',function(){if(document.hidden){guardar();}else if(glPerdido()){guardar();location.reload();}});\n  window.addEventListener('pagehide',guardar);\n  window.addEventListener('pageshow',function(){if(glPerdido())location.reload();});\n})();\n";
 // Se mete dentro del código del visor: expone sus piezas y deja que la app resalte una o varias, y avisa cuál se tocó.
-const VISOR_EXP=";try{window.__V={cam:cam,state:state,PARTS:PARTS,MOVS:(typeof MOVS!=='undefined'?MOVS:[]),filtrar:(typeof filtrar==='function'?filtrar:null),syncOpen:(typeof syncOpen==='function'?syncOpen:null),setClip:(typeof setClip==='function'?setClip:null),markView:(typeof markView==='function'?markView:null),refresh:(typeof refresh==='function'?refresh:null),req:(typeof req==='function'?req:null)};}catch(e){}\n"
- +";try{(function(){if(typeof select!=='function')return;var s0=select;select=function(i,f){s0(i,f);try{parent.postMessage({t:'taller-sel',i:i},'*');}catch(e){}};\n"
+const PUENTE_3D=";try{(function(){if(typeof select!=='function')return;var s0=select;select=function(i,f){s0(i,f);try{parent.postMessage({t:'taller-sel',i:i},'*');}catch(e){}};\n"
  +" function vis(){PARTS.forEach(function(p){p.vis=!p.hidden;});}\n"
  +" window.addEventListener('message',function(ev){var d=ev.data||{};if(d.t==='taller-ver'){var ids=d.ids||[];if(d.solo)PARTS.forEach(function(p){p.vis=ids.indexOf(p.i)>=0;});else vis();\n"
  +"  try{if(typeof refresh==='function')refresh();}catch(e){} if(ids.length){s0(ids[0]);try{if(typeof frameOn==='function')frameOn(ids.map(function(i){return PARTS[i];}).filter(Boolean));}catch(e){}} if(typeof req==='function')req();}\n"
  +"  if(d.t==='taller-todo'){vis();try{if(typeof refresh==='function')refresh();}catch(e){} s0(-1);if(typeof req==='function')req();}});\n"
  +" parent.postMessage({t:'taller-parts',parts:PARTS.map(function(p,k){return {i:(p.i!=null?p.i:k),name:p.name,codigo:p.codigo||'',corte:p.corte||'',mod:p.mod||'',mat:p.mat||''};})},'*');})();}catch(e){}\n";
-function conGuardado(html,clave){let h=html;const a=h.indexOf('const cam=');if(a>=0){const fin=h.indexOf('</script',a),j=h.lastIndexOf('})();',fin);if(j>a)h=h.slice(0,j)+VISOR_EXP+h.slice(j);}const t='<script>window.__VK='+JSON.stringify(clave)+';'+VISOR_JS.replace(/<\/script/gi,'<\\/script')+'<\/script>';const i=h.toLowerCase().lastIndexOf('</body>');return i>=0?h.slice(0,i)+t+h.slice(i):h+t;}
-const LUGAR_K=P+'_lugar2',LUGAR_C=['vista','proy','key','tab'];
-function guardarLugar(){try{const o={t:Date.now()};LUGAR_C.forEach(k=>o[k]=S[k]);localStorage.setItem(LUGAR_K,JSON.stringify(o));}catch(e){}}
-(function(){try{const o=JSON.parse(localStorage.getItem(LUGAR_K)||'null');if(o&&Date.now()-o.t<12*3600e3&&!['ajustes','subir','etiquetas'].includes(o.vista))LUGAR_C.forEach(k=>{if(o[k]!=null)S[k]=o[k];});}catch(e){}})();
+const conGuardado=(h,c)=>Comun.visor(h,c,PUENTE_3D);
+const guardarLugar=Comun.lugar(S,P+'_lugar2',['vista','proy','key','tab'],['ajustes','subir','etiquetas']);
 
-let token='',idx=[],det={},planosInd=null,subs=[],fbase=null,estado='',urls={};
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2400);}
-function llaveBitacora(){return new Promise(res=>{try{const r=indexedDB.open('bitacora');r.onupgradeneeded=()=>{try{r.transaction.abort();}catch(e){}res('');};r.onerror=()=>res('');
- r.onsuccess=()=>{const db=r.result;try{if(!db.objectStoreNames.contains('meta')){db.close();return res('');}const g=db.transaction('meta').objectStore('meta').get('token');
- g.onsuccess=()=>{db.close();res((g.result&&g.result.v)||'');};g.onerror=()=>{db.close();res('');};}catch(e){db.close();res('');}};}catch(e){res('');}});}
-async function cacheDe(){try{return await caches.open('taller-datos');}catch(e){return null;}}
+let token='',idx=[],det={},planosInd=null,subs=[],fbase=null,estado='';
 function repoDe(ruta){const m=/^planos\/([^/]+)\//.exec(ruta);const p=m&&planosInd&&planosInd.proyectos.find(x=>x.id===m[1]);return(p&&p.almacen)||GH.repo;}
-async function red(ruta){const r=await fetch('https://api.github.com/repos/'+GH.dueno+'/'+repoDe(ruta)+'/contents/'+ruta.split('/').map(encodeURIComponent).join('/'),{cache:'no-store',
- headers:{'Authorization':'Bearer '+token,'Accept':'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28'}});
- if(!r.ok){const e=new Error(r.status===401?'La llave no sirve o venció.':'No se pudo traer '+ruta+' ('+r.status+').');e.status=r.status;throw e;}return r.blob();}
-async function archivo(ruta,v,fresco){if(DEMO)return demoArchivo(ruta);const k='https://datos.local/'+ruta+'?v='+(v||'');const c=await cacheDe();
- if(c&&!fresco){const g=await c.match(k);if(g)return g.blob();}
- if(!token||!navigator.onLine){if(c){const g=await c.match(k);if(g)return g.blob();}throw new Error('sin señal');}
- const b=await red(ruta);if(c)await c.put(k,new Response(b));return b;}
-async function url(r,v){const k=r+'|'+v;if(!urls[k])urls[k]=URL.createObjectURL(await archivo(r,v));return urls[k];}
+const {cache:cacheDe,est:senal,red,archivo,url,olvidar}=Comun.archivos({cache:'taller-datos',dueno:GH.dueno,repo:repoDe,token:()=>token,demo:DEMO&&demoArchivo});
 async function json(r,v,fresco){return JSON.parse(await (await archivo(r,v,fresco)).text());}
 Adj.iniciar({carpeta:'taller',nombre:'Taller',demo:DEMO,token:()=>token,archivo:(r,v)=>archivo(r,v),
  ver:async(a,lo,hi)=>{$('#zoom').style.display='block';$('#zi').src='';try{$('#zi').src=await lo();$('#zi').src=await hi();}catch(e){toast('Sin señal y sin guardar');}},
@@ -170,7 +154,7 @@ async function cargar(fresco){const on=!!(token&&navigator.onLine)||DEMO,fr=!!fr
   if(!i)lista.push(Object.assign({fuente:'fabricacion',key:k,estado:'borrador',piezas:0,revisar:0},s.item,{actualizado:s.creado,subida:s.id}));else i.subida=s.id;}
  try{await Adj.leer();}catch(e){}
  if(lista.length)idx=lista;
- estado=DEMO?'Modo demo: datos de ejemplo.':!token?'Sin llave. Abre la Bitácora una vez en este navegador o pega la llave en Ajustes.':!navigator.onLine?'Sin señal: se muestra lo guardado.':fallo?fallo:'Al día · '+new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
+ estado=DEMO?'Modo demo: datos de ejemplo.':!token?'Sin llave. Abre la Bitácora una vez en este navegador o pega la llave en Ajustes.':!navigator.onLine||senal.sin?'Sin señal: se muestra lo guardado.':fallo?fallo:'Al día · '+new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
  if(!DEMO)Marcas.bajarTodas();
  if(!['subir','etiquetas'].includes(S.vista)||!$('#fOk'))pintar();}
 const subsOrden=()=>subs.slice().sort((a,b)=>String(a.creado).localeCompare(String(b.creado)));
@@ -228,7 +212,7 @@ function lista(it,p){return pasosDe(it,p).every(([c])=>cuenta(it,p,c)>=(p.cant||
 
 /* ---------- navegación: atrás = pestaña → inicio del ítem → inicio → cierra ---------- */
 function nivel(){if(S.vista==='inicio')return 0;if(S.vista==='item'&&S.tab!=='corte')return 2;if(S.vista==='etiquetas')return 2;return 1;}
-function syncHist(){guardarLugar();const L=nivel(),n=(history.state&&history.state.n)||0;if(L>n){for(let i=n+1;i<=L;i++)history.pushState({n:i},'');}else if(L===n)history.replaceState({n:L},'');else history.go(L-n);}
+function syncHist(){guardarLugar();Comun.historial(nivel());}
 window.addEventListener('popstate',e=>{const z=$('#zoom');if(z.style.display==='block'){z.style.display='none';return;}const n=(e.state&&e.state.n)||0;
  if(n===0)S.vista='inicio';else if(n===1){if(S.vista==='etiquetas')S.vista='item';if(S.vista==='item')S.tab='corte';}scrollTo(0,0);pintar();});
 function pintar(){syncHist();$('#atras').hidden=S.vista==='inicio';

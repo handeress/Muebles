@@ -1,7 +1,10 @@
-/* uso.js 2.0 · registro de uso y diagnóstico de las apps de Andrés (sin contenido).
+/* uso.js 2.2 · registro de uso y diagnóstico de las apps de Andrés (sin contenido).
    2.0 (17/12/2026), diagnóstico: archivos que no cargan (ruta y código), cargas lentas (> 4 s) y tiempo promedio por tipo,
    ítems abiertos (solo su código), avisos que la app le mostró a Andrés, versión por día y pantallas leídas de S.vista
    en las apps sin hash. Lo lee herramientas/diagnostico.py.
+   2.1 (17/12/2026): botones por nombre (data-uso, aria-label o id del botón; nunca su texto ni lo escrito), para saber qué funciones se usan.
+   2.2 (28/12/2026): tiempo ACTIVO. Solo cuenta mientras se toca, desliza o escribe; tras 1 minuto sin tocar deja de sumar.
+   'act' y 'pantallas' son tiempo activo; 'seg' sigue siendo la app a la vista (solo para comparar con los meses de antes).
    Registra: aperturas, equipo, tiempo por pantalla, clics por pantalla, llamadas a GitHub (ok/falla) y errores.
    No registra textos, nombres, precios ni nada escrito por Andrés.
    Guarda en este equipo y sube un archivo por equipo y mes a Bitacora-datos/uso/<app>/<AAAA-MM>-<equipo>.json
@@ -16,30 +19,40 @@
   function hoy() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function leer() { try { return JSON.parse(localStorage.getItem(K)) || { dias: {} }; } catch (e) { return { dias: {} }; } }
   var U = leer();
-  function dia() { var d = hoy(); var x = U.dias[d] || (U.dias[d] = { aperturas: 0, seg: 0, pantallas: {}, clics: {}, gh: { ok: 0, falla: 0, codigos: {} }, errores: {} });
-    ['fallas', 'cargas', 'lentos', 'abiertos', 'avisos'].forEach(function (k) { if (!x[k]) x[k] = {}; }); if (!x.version) x.version = version(); return x; }
+  function dia() { var d = hoy(); var x = U.dias[d] || (U.dias[d] = { aperturas: 0, seg: 0, act: 0, pantallas: {}, clics: {}, gh: { ok: 0, falla: 0, codigos: {} }, errores: {} });
+    ['fallas', 'cargas', 'lentos', 'abiertos', 'avisos', 'botones'].forEach(function (k) { if (!x[k]) x[k] = {}; }); if (!x.version) x.version = version(); return x; }
   function contar(o, k, max) { if (!(k in o) && Object.keys(o).length >= (max || 40)) k = 'otros'; o[k] = (o[k] || 0) + 1; }
   function guardar() { try { localStorage.setItem(K, JSON.stringify(U)); } catch (e) {} }
   function version() { try { if (typeof VERSION_APP !== 'undefined') return String(VERSION_APP); } catch (e) {} try { if (typeof VERSION !== 'undefined') return String(VERSION); } catch (e) {} return ''; }
   // Pantalla = primera parte del hash, sin ids (ej. #p/abc123 -> p)
   function estado() { try { if (typeof S === 'object' && S && typeof S.vista === 'string') return S; } catch (e) {} return null; }
   function pantallaS(e) { var v = e.vista, t = e.tab || e.pest; return (/^[a-z][a-z\-_]{0,20}$/i.test(v) ? v : 'otra') + (typeof t === 'string' && /^[a-z]{1,15}$/i.test(t) && v !== 'inicio' ? '-' + t : ''); }
-  function itemS(e) { var v = e.tema || e.cuadro || e.mueble || e.modelo || e.id; if (v && typeof v === 'object') v = v.id; v = String(v || ''); return /^[\w\-.]{1,60}$/.test(v) ? v : ''; }
+  function itemS(e) { var v = e.tema || e.cuadro || e.mueble || e.modelo || e.lista || e.id; if (v && typeof v === 'object') v = v.id; v = String(v || ''); return /^[\w\-.]{1,60}$/.test(v) ? v : ''; }
   function pantalla() { var e = estado(); if (e) return pantallaS(e); var h = (location.hash || '#inicio').slice(1).split(/[/?&=]/)[0]; return /^[a-z][a-z\-_]{0,20}$/i.test(h) ? h.toLowerCase() : 'otra'; }
   var actual = pantalla(), desde = Date.now(), visible = document.visibilityState !== 'hidden';
+  // Tiempo activo: de la última vez que tocó hasta ahora, máximo QUIETO. 'corte' marca hasta dónde ya se sumó.
+  var QUIETO = 60000, toque = 0, corte = Date.now();
+  function sumarActivo() {
+    var ahora = Date.now(), fin = Math.min(ahora, toque + QUIETO), t = fin - corte; corte = ahora;
+    if (!visible || !toque || t <= 0) return; var d = dia(); d.act = Math.round(((d.act || 0) + t / 1000) * 10) / 10; d.pantallas[actual] = Math.round(((d.pantallas[actual] || 0) + t / 1000) * 10) / 10;
+  }
+  function tocar() { var a = Date.now(); if (a - toque < 1000) return; sumarActivo(); toque = a; }
+  ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'scroll', 'keydown', 'input'].forEach(function (e) { window.addEventListener(e, tocar, { capture: true, passive: true }); });
   function sumarTiempo() {
-    if (!visible) return; var t = Math.round((Date.now() - desde) / 1000); desde = Date.now();
-    if (t <= 0 || t > 3600) return; var d = dia(); d.seg += t; d.pantallas[actual] = (d.pantallas[actual] || 0) + t;
+    sumarActivo(); if (!visible) return; var t = Math.round((Date.now() - desde) / 1000); desde = Date.now();
+    if (t <= 0 || t > 3600) return; var d = dia(); d.seg += t;
   }
   dia().aperturas++; guardar();
   window.addEventListener('hashchange', function () { sumarTiempo(); actual = pantalla(); guardar(); });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') { sumarTiempo(); visible = false; guardar(); subir(false); }
-    else { visible = true; desde = Date.now(); }
+    else { visible = true; desde = corte = Date.now(); toque = 0; }
   });
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest && e.target.closest('button,a,[onclick],[role=button],input[type=checkbox],label');
-    if (!b) return; var d = dia(); d.clics[actual] = (d.clics[actual] || 0) + 1; guardar();
+    if (!b) return; var d = dia(); d.clics[actual] = (d.clics[actual] || 0) + 1;
+    var n = (b.getAttribute('data-uso') || b.getAttribute('aria-label') || (/^[a-z][\w-]{0,25}$/i.test(b.id) ? b.id : '') || '').replace(/\d+/g, '#').trim().slice(0, 40);
+    if (n) contar(d.botones, n, 80); guardar();
   }, true);
   function error(msg, donde) {
     var m = String(msg || 'error').replace(/["'«»][^"'«»]{0,80}["'«»]/g, '"…"').slice(0, 120) + (donde ? ' @' + donde : '');

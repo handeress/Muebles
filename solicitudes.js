@@ -1,4 +1,4 @@
-/* solicitudes.js 1.0 · solicitudes de cambio desde cualquier app de Andrés (27/12/2026).
+/* solicitudes.js 1.1 · solicitudes de cambio desde cualquier app de Andrés (27/12/2026).
    Uso: <script src="solicitudes.js" data-app="<id del índice>"></script> antes del código de la app.
    En la barra: Solicitudes.boton('clase') da el botón. Con Solicitudes.llave = () => llave la app le pasa su llave.
    Escribe solo Bitacora-datos/solicitudes/app/<app>-<equipo>.json y sus fotos. Claude responde en solicitudes/estado.json
@@ -66,7 +66,7 @@
   async function nueva() {
     var t = $('#solT').value.trim(), fs = fotos; if (!t && !fs.length) return $('#solT').focus(); var id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), r = [];
     for (var i = 0; i < fs.length; i++) { var n = 'solicitudes/app/fotos/' + id + '-' + (i + 1) + '.jpg'; await pon('foto:' + n, fs[i]); r.push(n); }
-    var ver = ''; try { ver = VERSION; } catch (e) { } var pant = ''; try { pant = S.vista || ''; } catch (e) { }
+    var ver = ''; try { ver = typeof VERSION !== 'undefined' ? VERSION : VERSION_APP; } catch (e) { } var pant = ''; try { pant = S.vista || ''; } catch (e) { }
     X.items.push({ id: id, t: new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 16), texto: t, fotos: r, pantalla: pant, version: ver }); fotos = []; ed = ''; $('#solT').value = ''; $('#solF').innerHTML = ''; await guardar(); lista(); sync();
   }
   document.addEventListener('click', function (e) {
